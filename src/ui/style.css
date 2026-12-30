@@ -52,6 +52,7 @@ button.row{padding:8px}button.row:active{background:var(--sand);padding:8px}
 .fit{font-weight:700}
 h3{font:inherit;background:var(--sand);border-bottom:2px solid var(--line);padding:3px 8px}
 .pic img[data-room]{width:96px;height:auto}
+.row .tabs button{padding-inline:4px}
 .row .txt button{display:block;margin-top:6px}
 .slots{display:grid;gap:4px}
 .slot{display:flex;align-items:center;gap:8px;min-height:46px;border:2px dashed var(--line);padding:4px 8px;background:#fffdf5;font-weight:400;box-shadow:none;width:100%;text-align:left}
@@ -70,6 +71,16 @@ h3{font:inherit;background:var(--sand);border-bottom:2px solid var(--line);paddi
 .rec .bars{display:flex;height:22px;border:1px solid var(--ink);background:#e7dcc6;overflow:hidden}
 .rec .bars i{font:12px/1.4 Gal;color:#fff;overflow:hidden;white-space:nowrap;padding:1px 0 0 3px;border-right:1px solid var(--ink)}
 .k0{background:#1e3d96}.k1{background:#6e4692}.k2{background:#0b7078}.k3{background:#86502e}
+.lv{display:inline-block;background:var(--ink);color:var(--gold);padding:0 5px;font:12px/1.5 Gal}
+.big{font:700 24px/1.2 Gal;color:var(--ink);flex:none;min-width:34px;text-align:center}
+.total{text-align:center}
+.show{animation:pop .25s steps(4) both}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.burst{background:var(--gold);border:2px solid var(--ink);padding:6px;text-align:center;animation:pop .2s steps(4)}
+.line{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 2px}
+.row.rank{min-height:46px}
+.stat.wide{grid-template-columns:110px 1fr 24px}
+#hud .goal b.red{color:#ff8d80}
 .star{color:#b0740a;font-weight:700;letter-spacing:-1px}
 input[type=text]{width:100%;min-height:44px;border:2px solid var(--ink);background:#fff;padding:6px 10px;font:16px/1.4 Gal14;user-select:text;-webkit-user-select:text}
 #toasts{position:fixed;left:0;right:0;top:calc(112px + env(safe-area-inset-top));display:grid;justify-items:center;gap:4px;pointer-events:none;padding:0 8px}
@@ -84,4 +95,4 @@ input[type=text]{width:100%;min-height:44px;border:2px solid var(--ink);backgrou
 #placing div{display:flex;gap:6px;width:100%;max-width:520px}#placing button{flex:1}
 .title{text-align:center;display:grid;gap:8px;justify-items:center;padding:10px 0}
 .title h1{font:700 24px/1.4 Gal}
-@media (prefers-reduced-motion:reduce){#toasts p{animation:none}}
+@media (prefers-reduced-motion:reduce){#toasts p,.show,.burst{animation:none}}

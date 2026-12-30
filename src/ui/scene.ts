@@ -1,7 +1,7 @@
 // 가게 그림. 계산(core)의 상태를 읽어 사람을 걷게 하고 그린다. 자리는 소수로 계산하고 그릴 때 반올림한다
 import { DESK, FACS, LOTS, N, STAIRS, THEMES, dev } from '../core/data.ts';
 import type { Size } from '../core/data.ts';
-import { WEEK, canPlace, route, solid, stars } from '../core/game.ts';
+import { WEEK, canPlace, progress, route, solid, stars } from '../core/game.ts';
 import type { Ev, Game } from '../core/game.ts';
 
 type P = [number, number];
@@ -100,8 +100,10 @@ export function react(g: Game, evs: Ev[]) {
     else if (e.k === 'result') {
       pop(`t${e.team}_0`, `${e.rec.ok ? '탈출!' : '실패…'} 별 ${stars(e.rec.sat).toFixed(1)}`, 3.5, e.rec.ok ? 'good' : 'bad'); const a = actors.get(`t${e.team}_0`);
       if (a && e.rec.ok) { const [x, y] = iso(...a.p); for (let i = 0; i < 26; i++) sparks.push({ x, y: y - 50, vx: (Math.random() - 0.5) * 90, vy: -40 - Math.random() * 60, c: ['#ffd11f', '#df2c32', '#8fdac0', '#56a6ef', '#ffffff'][i % 5], t: 1.3 }); }
-    } else if (e.k === 'pts') { const n = pops.filter((p) => p.tone === 'pts').length, born = T + n * 0.6; pops.push({ key: 'm' + e.staff, text: `${{ story: '이야기', craft: '장치', art: '분위기' }[e.stat]} +${e.n}`, until: born + 1.1, tone: 'pts', born }); } // 한 번에 하나씩 떠올라야 읽힌다
+    } else if (e.k === 'pts') { const n = pops.filter((p) => p.tone === 'pts' && p.key === 'm' + e.staff).length, born = T + n * 0.6; pops.push({ key: 'm' + e.staff, text: `${{ story: '이야기', craft: '장치', art: '분위기' }[e.stat]} +${e.n}`, until: born + 1.1, tone: 'pts', born }); } // 한 사람 위에는 하나씩 떠올라야 읽힌다
+    else if (e.k === 'bug') pop('m' + e.staff, '앗, 불량!', 1.2, 'bad'); else if (e.k === 'pair') sparks.push(...Array.from({ length: 30 }, (_, i) => ({ x: meta.bg[0] / 2, y: meta.bg[1] / 2, vx: (Math.random() - 0.5) * 160, vy: -50 - Math.random() * 90, c: ['#ffd11f', '#8fdac0', '#ffffff'][i % 3], t: 1.4 })));
   }
+  if (Math.random() < 0.002) { const s = g.staff.find((x) => x.en < 30); if (s) pop('m' + s.id, '지쳤어요…', 2.2); }
   if (Math.random() < 0.004) { const p = g.teams.filter((t) => t.phase === 'play' && !t.stuck); const t = p[Math.floor(Math.random() * p.length)]; if (t && !pops.some((q) => q.key.startsWith(`t${t.id}_`))) pop(`t${t.id}_${Math.floor(Math.random() * t.looks.length)}`, TALK[Math.floor(Math.random() * TALK.length)], 2.2); }
 }
 
@@ -129,7 +131,7 @@ function note(s: string, tone: Pop['tone']) { // 말풍선: 글자도 도트로 
   x.putImageData(a, 0, 0); return (notes[key] = o);
 }
 function put(k: string, u: number, v: number, lift: number, flip = false, sh = 0.9) { const o = img[k], [X, Y] = iso(u, v), w = o.width, x = Math.round(X - w / 2), y = Math.round(Y + lift - o.height); if (sh) c.drawImage(shadow(Math.round(w * sh)), Math.round(X - (w * sh) / 2), Math.round(Y - w * sh * 0.2)); if (flip) { c.save(); c.translate(x * 2 + w, 0); c.scale(-1, 1); } c.drawImage(o, x, y); if (flip) c.restore(); }
-const LIFT: Record<string, number> = { sofa: 14, stairs: 14, chest: 12, cabinet: 9, vending: 9, lockers: 11, desk: 14, tools: 9, toilet: 24, bookshelf: 9, gold: 9, treasure: 11, safe: 9, d_num: 10, d_letter: 10, d_map: 10, d_block: 11, d_scale: 11, d_phone: 6, d_knot: 8, photozone: 8, chair: 8, podium: 8 };
+const LIFT: Record<string, number> = { sofa: 14, stairs: 14, chest: 12, cabinet: 9, vending: 9, lockers: 11, desk: 14, tools: 9, toilet: 24, bookshelf: 9, gold: 9, treasure: 11, safe: 9, d_num: 10, d_letter: 10, d_map: 10, d_block: 11, d_scale: 11, d_phone: 6, d_knot: 8, photozone: 8, chair: 8, podium: 8, boardgame: 10, massage: 10 };
 const lift = (k: string) => LIFT[k] ?? 6;
 function person(a: Actor) {
   const o = img[a.look + (a.back ? 'b' : '')], w = o.width, h = o.height, [X, Y] = iso(...a.p), x = Math.round(X - w / 2); let y = Math.round(Y - h + 3); const t = T + a.phase;
@@ -157,7 +159,7 @@ function draw(g: Game) {
   LOTS.forEach((l, i) => {
     const r = g.rooms.find((x) => x.lot === i), b = g.build?.lot === i ? g.build : null, s = r ?? b;
     if (!s) { const [x, y] = meta.rooms[`empty_${i}`]; c.drawImage(img[`empty_${i}`], x, y); return; }
-    const box = l.box(s.size), art = THEMES[s.theme].art, done = b ? (b.test ? 1 : 1 - (b.left - (g.t % 1)) / b.weeks) : 1; if (b && done < 0.34) { const [x, y] = meta.rooms[`empty_${i}`]; c.drawImage(img[`empty_${i}`], x, y); D.push([box.u + box.v + 1.2, () => put('boxes', box.u + 0.7, box.v + 0.7, 8)]); } else solidWall(`room_${art}_${i}_${s.size}`, i, s.size);
+    const box = l.box(s.size), art = THEMES[s.theme].art, done = b ? (b.fix ? 1 : progress(g)) : 1; if (b && done < 0.34) { const [x, y] = meta.rooms[`empty_${i}`]; c.drawImage(img[`empty_${i}`], x, y); D.push([box.u + box.v + 1.2, () => put('boxes', box.u + 0.7, box.v + 0.7, 8)]); } else solidWall(`room_${art}_${i}_${s.size}`, i, s.size);
     if (done > 0.5) D.push([box.u + box.v + 1.2, () => put(DECOR[art], box.u + 0.62, box.v + 0.62, lift(DECOR[art]))]);
     spots(i, s.size).forEach((q, k) => { if (done > 0.6 + k * 0.1) { const a = dev(s.devs[k]).art; D.push([q.at[0] + q.at[1], () => put(a, q.at[0], q.at[1], lift(a), q.left && ['d_mirror', 'd_frames'].includes(a) === false && a !== 'drawer')]); } });
     if (done >= 0.34) {
@@ -167,7 +169,7 @@ function draw(g: Game) {
       const name = { det: 'doorwood', sch: 'doorschool', gra: 'door2', ban: 'doorbank', hos: 'door', shi: 'doorship' }[art]!, o = img[name + (onX ? '_r' : '_l')], [X, Y] = onX ? iso(out[0], out[1]) : iso(out[0], out[1]);
       D.push([out[0] + out[1] + 0.45, () => c.drawImage(o, onX ? X : X - 32, Y + 17 - o.height)]);
     }
-    if (b && !b.test) D.push([99, () => { const [X, Y] = iso(box.u + box.w / 2, box.v + box.h / 2); c.fillStyle = '#17111f'; c.fillRect(X - 27, Y - 62, 54, 9); c.fillStyle = '#3d3e52'; c.fillRect(X - 26, Y - 61, 52, 7); c.fillStyle = '#ffd11f'; c.fillRect(X - 26, Y - 61, Math.round(52 * Math.max(0, Math.min(1, done))), 7); }]);
+    if (b && !b.test) D.push([99, () => { const [X, Y] = iso(box.u + box.w / 2, box.v + box.h / 2); c.fillStyle = '#17111f'; c.fillRect(X - 27, Y - 62, 54, 9); c.fillStyle = '#3d3e52'; c.fillRect(X - 26, Y - 61, 52, 7); c.fillStyle = '#ffd11f'; c.fillRect(X - 26, Y - 61, Math.round(52 * progress(g)), 7); }]);
     if (r?.why) D.push([99, () => { const [X, Y] = iso(box.u + box.w / 2, box.v + box.h / 2), o = note(r.why + ' 중', 'bad'); c.drawImage(o, Math.round(X - o.width / 2), Y - 66); }]);
   });
   D.push([STAIRS[0] + STAIRS[1] + 0.7, () => put('stairs', STAIRS[0] + 0.5, STAIRS[1] + 0.45, 14, false, 0)], [DESK[0] + DESK[1] + 1, () => put('desk', DESK[0] + 0.5, DESK[1] + 0.5, 14)]);

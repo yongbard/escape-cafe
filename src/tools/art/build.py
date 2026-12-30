@@ -31,12 +31,16 @@ BAN = dict(artist=('초록', '민트', '청록'), artistb=('초록', '민트', '
 # 이름: (번호, 높이 또는 (너비,높이), 벽 방향)  벽 방향 r = 오른쪽 뒷벽, l = 왼쪽 뒷벽, R/L = 문처럼 앞을 보는 벽
 P = dict(bed=(2, 66), skeleton=(1, 56), cabinet=(1, 62), drawer=(1, 32), chest=(2, 54), jars=(1, 32), tv=(1, 50), desk=(1, 62), chair=(1, 42), sofa=(2, 58), vending=(1, 74), lockers=(1, 64), plant=(1, 48), stairs=(2, 64), boxes=(2, 48), mop=(1, 44),
          d_num=(1, 44), d_letter=(1, 40), d_key=(1, 27), d_frames=(1, 56), d_phone=(1, 44), d_knot=(1, 46), d_pull=(1, 56), d_mirror=(1, 60), d_map=(1, 38), d_scale=(1, 46), d_block=(1, 38),
-         bookshelf=(1, 68), schooldesk=(2, 42), podium=(1, 52), safe=(2, 46), gold=(1, 38), cannon=(2, 42), wheel=(2, 50), treasure=(1, 46), toilet=(2, 104), photozone=(1, 62), tools=(2, 68))
+         bookshelf=(1, 68), schooldesk=(2, 42), podium=(1, 52), safe=(2, 46), gold=(1, 38), cannon=(2, 42), wheel=(2, 50), treasure=(1, 46), toilet=(2, 104), photozone=(1, 62), tools=(2, 68),
+         massage=(2, 50), boardgame=(1, 40), trophy=(1, 56), i_drink=(1, 40), i_box=(1, 40), i_paint=(1, 42), i_flyer=(1, 32))
 F = dict(window=(2, (30, 30)), xray=(1, (24, 26)), clock=(1, (17, 34)), photos=(2, (44, 17)), fan=(2, (28, 20)), board=(2, (40, 30)), sign=(2, (15, 30)), pipes=(2, (36, 34)), evidence=(1, (30, 30)), blinds=(1, (28, 30)), blackboard=(1, (54, 34)), sclock=(2, (17, 17)),
          vaultdial=(1, (32, 32)), cctv=(2, (32, 26)), porthole=(2, (26, 26)), flag=(1, (32, 30)), eyechart=(1, (17, 25)), door=(2, (31, 54)), door2=(2, (31, 54)), doorwood=(1, (31, 54)), doorschool=(1, (31, 54)), doorbank=(1, (31, 50)), doorship=(1, (31, 54)))
 C = dict(clerk=(1, 1, 55), mech=(1, 2, 56), ghost=(1, 2, 56), boy=(2, 2, 54), girl=(1, 2, 53), tall=(2, 1, 57), gran=(1, 1, 52), dad=(1, 2, 57), kid=(1, 1, 45), mom=(2, 1, 55), man=(2, 2, 57), woman=(1, 2, 55),
-         artist=(1, 1, 55), genius=(1, 1, 58), host=(1, 1, 57), uncle=(1, 1, 58), hood=(1, 1, 55), aunt=(1, 1, 54), twin=(1, 1, 45), jock=(1, 1, 55))
+         artist=(1, 1, 55), genius=(1, 1, 58), host=(1, 1, 57), uncle=(1, 1, 58), hood=(1, 1, 55), aunt=(1, 1, 54), twin=(1, 1, 45), jock=(1, 1, 55),
+         oops=(2, 2, 55), scary=(1, 1, 55), eng=(1, 1, 56), actor=(1, 1, 55), writer=(1, 2, 57), maker=(1, 2, 53), master=(1, 1, 59))
+FACE = dict(merchant=(1, 56), j_note=(1, 55), j_fear=(1, 55), j_key=(1, 55), j_old=(1, 56))   # 말할 때만 나오는 사람: 앞모습만
 src = {k: (cut(f"{R}{k}_{v[0]}.png"), v[1], "rl" if k in F else "") for k, v in {**P, **F}.items()}   # 벽 물건은 두 벽 모양을 다 만든다
+for k, (a, h) in FACE.items(): src[k] = (cut(f"{R}{k}_{a}.png"), h, "")
 for k, (a, b, h) in C.items(): src[k] = (cut(f"{R}{k}_{a}.png"), h, ""); src[k + "b"] = (cut(f"{R}{k}b_{b}.png"), h, "")
 for k in ("artist", "artistb"):   # 크림색 앞치마가 살색으로 뭉쳐 맨살처럼 보여서 하늘색으로 바꾼다
     a = src[k][0][0]; low_ = np.arange(a.shape[0])[:, None] > a.shape[0] * .5; q = low_ & (a[..., 0] - a[..., 1] < 34) & (a[..., 1] - a[..., 2] > 9) & (a.min(-1) > 110); a[q] = a[q].mean(-1, keepdims=True) * np.array([.42, .76, 1.08])
@@ -112,7 +116,7 @@ def shear(s, d):
     for i in range(w): k = i // 2 if d == "r" else (w - 1 - i) // 2; o[k:k + h, i] = s[:, i]
     return o
 for k, ((a, m), size, d) in src.items():
-    o = chart() if k == 'eyechart' else dots(a, m, size, k in C or k[:-1] in C, BAN.get(k, ()))
+    o = chart() if k == 'eyechart' else dots(a, m, size, k in C or k in FACE or k[:-1] in C, BAN.get(k, ()))
     for q in d or " ":
         w_ = shear(o, q) if d else o; nm = k + "_" + q if d else k; Image.fromarray(w_, "RGBA").save(O + nm + ".png"); meta[nm] = w_.shape[1::-1]
 

@@ -2,12 +2,12 @@
 
 - JIRA 주소: 없음 (취미)
 - 목적: 카이로소프트 풍 방탈출 카페 타이쿤 폰 웹 게임. 테마와 장치 3 ~ 6개로 방을 만들고 손님이 푸는 모습을 보며 고친다.
-- 현재 상태: 2026-12-30 1단계(지하 1층, 1년 분량) 만듦. 웹 배포 전. 사용자 평가 대기. 실제 폰은 확인 전. 소리, 1층·2층, 단골, 대회, 경쟁 가게는 아직 없음.
+- 현재 상태: 2026-12-30 둘째 판(카이로소프트 게임과 비슷한 진행 방식, 3년 분량) 만듦. 웹 배포 전. 사용자 평가 대기. 실제 폰은 확인 전. 소리, 1층·2층 확장, 이름 있는 단골, 새 테마 14개는 아직 없음.
 - 바로 해 보기: results/play.html 더블클릭 (파일 하나, 인터넷 필요 없음)
 
 ## 데이터
 
-테마 6, 장치 13, 손님 4, 직원 5, 시설 8, 목표 11의 숫자는 src/core/data.ts. 저장은 브라우저 localStorage(escape-cafe-1).
+테마 6, 장치 13, 손님 7, 직원 12, 시설 10, 자리 궁합 8, 사건 10, 물건 4, 목표 19의 숫자는 src/core/data.ts. 저장은 브라우저 localStorage(escape-cafe-1).
 
 ## 모델(출처)
 
@@ -26,11 +26,11 @@ escape_cafe_261230/
 ├── src/core/                        계산. data.ts 숫자 표, game.ts 규칙, bot.ts 대신 해 보는 사람, game.test.ts 시험
 ├── src/ui/                          화면. scene.ts 가게 그림과 사람 움직임, main.ts 창·단추·저장, style.css
 ├── src/public/                      art/ 도트 그림(atlas.png, atlas.json, bg.png), fonts/, icon.png
-├── src/tools/sim.ts                 1년 균형 표
+├── src/tools/sim.ts                 3년 균형 표
 ├── src/tools/play.mjs               창 없는 Chrome 으로 화면 찍기, 단추만 눌러 1년 해 보기
 ├── src/tools/single.mjs             빌드 결과를 파일 하나로 묶기
 ├── src/tools/balance_sketch.py      기획서 표로 10년 돈 흐름을 어림하는 계산
-├── src/tools/art/                   jobs.py·jobs1.py 그림 목록, flux.py 생성, sheet.py 모아 보기, build.py 도트로 줄이기·벽·바닥, compare.py 전후 비교
+├── src/tools/art/                   jobs.py·jobs1.py·jobs2.py 그림 목록, flux.py 생성, sheet.py 모아 보기, build.py 도트로 줄이기·벽·바닥, compare.py 전후 비교
 ├── results/play.html                게임, 파일 하나
 ├── results/                         견본 화면 (sample.html, 그림 2장)
 ├── archive/                         견본 화면 원본과 묶는 도구
@@ -44,9 +44,9 @@ escape_cafe_261230/
 npm run dev                                   개발 화면
 npm test ; npm run typecheck ; npm run build
 node src/tools/single.mjs                     빌드한 뒤 results/play.html 만들기
-node src/tools/sim.ts                         1년 균형 표
+node src/tools/sim.ts                         3년 균형 표
 npx vite preview --port 4199                  아래 두 줄은 이것을 띄운 뒤
-node src/tools/play.mjs year 390x844@2        단추만 눌러 1년
+node src/tools/play.mjs year 390x844@2 3      단추만 눌러 3년
 node src/tools/play.mjs shot 이름 "?demo=36" 390x844@2 "2500"
 ```
 
