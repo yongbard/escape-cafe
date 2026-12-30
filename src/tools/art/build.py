@@ -1,14 +1,14 @@
-# data/art/raw 의 그림을 진짜 도트로 줄이고(공용 색은 docs/2026-12-30-pixel-guide.md), 벽·바닥은 코드로 그려 src/sample/art 에 둔다
+# data/art/raw 의 그림을 진짜 도트로 줄이고(공용 색은 docs/2026-12-30-pixel-guide.md), 벽·바닥은 코드로 그려 src/public/art 에 둔다
 import json, os
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-R, O, OUT = "data/art/raw/", "data/art/dots/", "src/sample/art/"; os.makedirs(O, exist_ok=True)   # 낱장은 O, 게임에 들어가는 묶음은 OUT
+R, O, OUT = "data/art/raw/", "data/art/dots/", "src/public/art/"; os.makedirs(O, exist_ok=True); os.makedirs(OUT, exist_ok=True)   # 낱장은 O, 게임에 들어가는 묶음은 OUT
 rng = np.random.default_rng(7)
 TW, TH, WH = 64, 32, 66   # 바닥 한 칸, 벽 높이
 hx = lambda s: np.array([int(s[i:i + 2], 16) for i in (0, 2, 4)], float)
 
-HOLES = {'chair', 'plant', 'table', 'mop', 'wheelchair', 'bed'}   # 다리나 잎 사이로 바탕이 보이는 것
+HOLES = {'chair', 'plant', 'mop', 'bed', 'schooldesk', 'd'}   # 다리나 잎 사이로 바탕이 보이는 것
 def cut(f):  # 회색 바탕을 테두리에서부터 지운다. 물건은 검은 테두리가 있어 안으로 새지 않는다
     a = np.asarray(Image.open(f).convert("RGB")).astype(float); H, W = a.shape[:2]
     y, x = np.mgrid[0:H, 0:W] / H; X = np.stack([np.ones_like(x), x, y, x * y, x * x, y * y], -1)
@@ -22,20 +22,24 @@ def cut(f):  # 회색 바탕을 테두리에서부터 지운다. 물건은 검�
         if (lab == i).sum() > 60: out |= nd.binary_dilation(lab == i, iterations=2) & (np.abs(d).max(-1) < 20)
     if os.path.basename(f).split('_')[0] in HOLES:
         lab, n = nd.label((np.abs(d).max(-1) < 24) & (sat < 22) & ~out); s = nd.sum(lab > 0, lab, range(1, n + 1)); out |= np.isin(lab, [i + 1 for i in range(n) if s[i] > 25]) & (os.path.basename(f)[:3] != 'bed')
-    if os.path.basename(f).startswith('mech'): r_ = np.where(~out)[0].max(); out |= (y * H > r_ - 34) & (sat < 70) & (a.mean(-1) > 75)   # 발밑에 붙은 그림자
+    if os.path.basename(f).startswith(('mech', 'schooldesk', 'photozone')): r_ = np.where(~out)[0].max(); out |= (y * H > r_ - 34) & (sat < 70) & (a.mean(-1) > 75)   # 발밑에 붙은 그림자
     m = nd.binary_opening(~out, iterations=2); lab, n = nd.label(m); s = nd.sum(m, lab, range(1, n + 1)); m = np.isin(lab, [i + 1 for i in range(n) if s[i] > 250])
     r, c = np.where(m.any(1))[0], np.where(m.any(0))[0]; sl = np.s_[r[0]:r[-1] + 1, c[0]:c[-1] + 1]
     return a[sl], m[sl]
 
-BAN = dict(woman=('나무', '주황'), womanb=('나무', '주황'), boy=('주황',), sewing=('빨강',), momb=('먹',))   # 섞이면 얼룩이 되는 줄은 못 쓰게 한다
+BAN = dict(artist=('초록', '민트', '청록'), artistb=('초록', '민트', '청록'), woman=('나무', '주황'), womanb=('나무', '주황'), boy=('주황',), sewing=('빨강',), momb=('먹',))   # 섞이면 얼룩이 되는 줄은 못 쓰게 한다
 # 이름: (번호, 높이 또는 (너비,높이), 벽 방향)  벽 방향 r = 오른쪽 뒷벽, l = 왼쪽 뒷벽, R/L = 문처럼 앞을 보는 벽
-P = dict(bed=(2, 72), skeleton=(1, 62), cabinet=(1, 66), iv=(2, 58), wheelchair=(2, 46), drawer=(1, 34), chest=(2, 58), jars=(1, 34), table=(2, 32), tv=(1, 54), sewing=(1, 50), cushion=(1, 27),
-         desk=(1, 62), chair=(1, 42), sofa=(2, 62), vending=(1, 76), lockers=(1, 66), plant=(1, 52), water=(2, 60), shelf=(2, 62), boxes=(2, 50), stairs=(2, 66), lamp=(1, 78), mop=(1, 48))
-F = dict(mirror=(2, (30, 38), "r"), window=(2, (32, 32), "l"), eyechart=(1, (17, 24), "r"), clock=(1, (17, 34), "l"), photos=(2, (46, 17), "r"), calendar=(2, (18, 18), "l"), xray=(1, (26, 28), "l"),
-         poster1=(1, (21, 30), "l"), board=(2, (40, 30), "r"), sign=(2, (15, 30), "r"), fan=(2, (28, 20), "r"), pipes=(2, (36, 34), "l"), door=(2, (31, 54), "l"), door2=(2, (31, 54), "l"))
-C = dict(clerk=(1, 1, 55), mech=(1, 2, 56), ghost=(1, 2, 56), boy=(2, 2, 54), girl=(1, 2, 53), tall=(2, 1, 57), gran=(1, 1, 52), dad=(1, 2, 57), kid=(1, 1, 45), mom=(2, 1, 55), man=(2, 2, 57), woman=(1, 2, 55))
-src = {k: (cut(f"{R}{k}_{v[0]}.png"), v[1], v[2] if len(v) > 2 else "") for k, v in {**P, **F}.items()}
+P = dict(bed=(2, 66), skeleton=(1, 56), cabinet=(1, 62), drawer=(1, 32), chest=(2, 54), jars=(1, 32), tv=(1, 50), desk=(1, 62), chair=(1, 42), sofa=(2, 58), vending=(1, 74), lockers=(1, 64), plant=(1, 48), stairs=(2, 64), boxes=(2, 48), mop=(1, 44),
+         d_num=(1, 44), d_letter=(1, 40), d_key=(1, 27), d_frames=(1, 56), d_phone=(1, 44), d_knot=(1, 46), d_pull=(1, 56), d_mirror=(1, 60), d_map=(1, 38), d_scale=(1, 46), d_block=(1, 38),
+         bookshelf=(1, 68), schooldesk=(2, 42), podium=(1, 52), safe=(2, 46), gold=(1, 38), cannon=(2, 42), wheel=(2, 50), treasure=(1, 46), toilet=(2, 104), photozone=(1, 62), tools=(2, 68))
+F = dict(window=(2, (30, 30)), xray=(1, (24, 26)), clock=(1, (17, 34)), photos=(2, (44, 17)), fan=(2, (28, 20)), board=(2, (40, 30)), sign=(2, (15, 30)), pipes=(2, (36, 34)), evidence=(1, (30, 30)), blinds=(1, (28, 30)), blackboard=(1, (54, 34)), sclock=(2, (17, 17)),
+         vaultdial=(1, (32, 32)), cctv=(2, (32, 26)), porthole=(2, (26, 26)), flag=(1, (32, 30)), eyechart=(1, (17, 25)), door=(2, (31, 54)), door2=(2, (31, 54)), doorwood=(1, (31, 54)), doorschool=(1, (31, 54)), doorbank=(1, (31, 50)), doorship=(1, (31, 54)))
+C = dict(clerk=(1, 1, 55), mech=(1, 2, 56), ghost=(1, 2, 56), boy=(2, 2, 54), girl=(1, 2, 53), tall=(2, 1, 57), gran=(1, 1, 52), dad=(1, 2, 57), kid=(1, 1, 45), mom=(2, 1, 55), man=(2, 2, 57), woman=(1, 2, 55),
+         artist=(1, 1, 55), genius=(1, 1, 58), host=(1, 1, 57), uncle=(1, 1, 58), hood=(1, 1, 55), aunt=(1, 1, 54), twin=(1, 1, 45), jock=(1, 1, 55))
+src = {k: (cut(f"{R}{k}_{v[0]}.png"), v[1], "rl" if k in F else "") for k, v in {**P, **F}.items()}   # 벽 물건은 두 벽 모양을 다 만든다
 for k, (a, b, h) in C.items(): src[k] = (cut(f"{R}{k}_{a}.png"), h, ""); src[k + "b"] = (cut(f"{R}{k}b_{b}.png"), h, "")
+for k in ("artist", "artistb"):   # 크림색 앞치마가 살색으로 뭉쳐 맨살처럼 보여서 하늘색으로 바꾼다
+    a = src[k][0][0]; low_ = np.arange(a.shape[0])[:, None] > a.shape[0] * .5; q = low_ & (a[..., 0] - a[..., 1] < 34) & (a[..., 1] - a[..., 2] > 9) & (a.min(-1) > 110); a[q] = a[q].mean(-1, keepdims=True) * np.array([.42, .76, 1.08])
 
 # ---- 공용 색: 눈에 보이는 차이(OKLab)로 묶는다. 사람은 두 배로 쳐서 살색·머리색을 지킨다
 NSPR, NBG = 16, 16   # 그림 하나의 색, 바닥·벽 색(가게와 테마 방마다)
@@ -109,124 +113,146 @@ def shear(s, d):
     return o
 for k, ((a, m), size, d) in src.items():
     o = chart() if k == 'eyechart' else dots(a, m, size, k in C or k[:-1] in C, BAN.get(k, ()))
-    if d: o = shear(o, d)
-    Image.fromarray(o, "RGBA").save(O + k + ".png"); meta[k] = o.shape[1::-1]
+    for q in d or " ":
+        w_ = shear(o, q) if d else o; nm = k + "_" + q if d else k; Image.fromarray(w_, "RGBA").save(O + nm + ".png"); meta[nm] = w_.shape[1::-1]
 
 # ---- 바닥과 벽
 N = 8; OX, OY = N * 32 + 24, WH + 46; W, H = N * 64 + 48, OY + N * 32 + 60
-bg = np.zeros((H, W, 4)); B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
+B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
 yy, xx = np.mgrid[0:H, 0:W]; u = ((xx + .5 - OX) / 32 + (yy + .5 - OY) / 16) / 2; v = ((yy + .5 - OY) / 16 - (xx + .5 - OX) / 32) / 2   # 화면 → 칸
-A = dict(x0=0, y0=0, x1=4, y1=3); B = dict(x0=0, y0=5, x1=3, y1=8)
-inr = lambda u, v, r: (u >= r["x0"]) & (u < r["x1"]) & (v >= r["y0"]) & (v < r["y1"])
-noise = rng.random((H, W))
-def put(mask, col): bg[mask, :3] = col[mask] if getattr(col, "ndim", 1) == 3 else col; bg[mask, 3] = 255
-fl = (u >= 0) & (u < N) & (v >= 0) & (v < N); a, b = inr(u, v, A), inr(u, v, B)
-fu, fv = u % 1, v % 1
-c = np.zeros((H, W, 3))
-# 가게: 남색 돌바닥, 칸마다 네 조각
-q = (np.floor(u * 2) * 7 + np.floor(v * 2) * 13).astype(int) % 5; pal5 = np.array([hx(s) for s in ("6f76ac", "6a70a5", "757cb3", "6c73a8", "727ab0")]); c = pal5[q]
-g = ((u * 2) % 1 < .07) | ((v * 2) % 1 < .07); c = np.where(g[..., None], hx("50558a"), c); hi = (((u * 2) % 1 < .14) | ((v * 2) % 1 < .14)) & ~g; c = np.where(hi[..., None], c + 14, c)
-c = np.where((noise < .012)[..., None], c - 14, c)
-# 폐병원: 낡은 타일
-k = ((np.floor(u * 2) + np.floor(v * 2)) % 2)[..., None]; h1 = np.where(k > 0, hx("b9d2c2"), hx("7fae9f")); g = ((u * 2) % 1 < .07) | ((v * 2) % 1 < .07); h1 = np.where(g[..., None], hx("5f8a80"), h1)
-st = nd.gaussian_filter(rng.random((H, W)), 5); st = (st - st.mean()) / st.std(); h1 = np.where(((st > 1.1) & ((xx + yy) % 2 == 0))[..., None], h1 * .82, h1); h1 = np.where((noise < .01)[..., None], hx("6d7f68"), h1)
-c = np.where(a[..., None], h1, c)
-# 할머니 댁: 노란 장판
-e = hx("d9a24a"); h2 = np.where((np.floor(u) + np.floor(v))[..., None] % 2 > 0, hx("dba650"), e); g = (fu < .035) | (fv < .035); h2 = np.where(g[..., None], hx("b27c33"), h2)
-gr = ((np.floor(v * 14) * 5 + np.floor(u * 3 + np.floor(v * 14) * .37) * 11) % 9 == 0) & ~g; h2 = np.where(gr[..., None], hx("cc9440"), h2); c = np.where(b[..., None], h2, c)
-rug = (((u - 1.75) / .98) ** 2 + ((v - 6.65) / .98) ** 2); c = np.where((rug < 1)[..., None], hx("a03a4c"), c); c = np.where(((rug < .84) & (rug > .7))[..., None], hx("e9c46a"), c); c = np.where(((rug < .5) & ((np.floor(u * 8) + np.floor(v * 8)) % 2 == 0))[..., None], hx("b84a58"), c)
-for du, dv, col in ((4, 1, "c9463f"), (3, 6, "c9463f")):   # 문 앞 발판
-    m = (u > du + .12) & (u < du + .72) & (v > dv + .1) & (v < dv + .9); c = np.where(m[..., None], hx(col), c); m2 = m & ((u < du + .18) | (u > du + .66) | (v < dv + .16) | (v > dv + .84)); c = np.where(m2[..., None], hx("8a2a35"), c)
-put(fl, c)
-# 벽 밑 그늘
-for m in (fl & (v < .22) , fl & (u < .22), fl & b & (v < 5.22), fl & (u >= 4) & (u < 4.1) & (v < 3), fl & (v >= 3) & (v < 3.1) & (u < 4), fl & (u >= 3) & (u < 3.1) & (v >= 5)): bg[m, :3] *= .72
-
-def wall(axis, at, s0, s1, tex, h=WH, side=1.0):  # axis x: v=at 벽(오른쪽 뒷벽), y: u=at 벽(왼쪽 뒷벽)
-    for i in range(int((s1 - s0) * 32)):
-        t = s0 + (i + .5) / 32
-        X = int(OX + (t * 32 - at * 32 if axis == "x" else at * 32 - t * 32)); X -= axis == "y" and 0
-        Y = OY + (t + at) * 16
-        for z in range(h): y = int(Y) - z; bg[y, X, :3] = np.clip(tex(t, z, i) * side, 0, 255); bg[y, X, 3] = 255; reg[y, X] = REG[tex.__name__]
-        cap(X, int(Y) - h, tex, side)
-REG = dict(brick=0, hosp=1, gran=2); reg = np.where(a, 1, np.where(b, 2, 0))   # 색을 따로 쓰는 구역
-CAP = [hx("f4dfb0"), hx("8d7fa8")]
-def cap(X, y, tex, side):
-    for j in range(4): reg[y - j, X] = REG[tex.__name__]; bg[y - j, X, :3] = (CAPC * (1.12 if j == 3 else .92 if j else .7)).clip(0, 255); bg[y - j, X, 3] = 255
+noise = rng.random((H, W)); st = nd.gaussian_filter(rng.random((H, W)), 5); st = (st - st.mean()) / st.std()
+def pick(cond, a, b): return np.where(cond[..., None], a, b)
+def grid(n, t): return ((u * n) % 1 < t) | ((v * n) % 1 < t)
+def f_lobby():
+    q = (np.floor(u * 2) * 7 + np.floor(v * 2) * 13).astype(int) % 5; c = np.array([hx(s) for s in ("6f76ac", "6a70a5", "757cb3", "6c73a8", "727ab0")])[q]
+    g = grid(2, .07); c = pick(g, hx("50558a"), c); c = pick(grid(2, .14) & ~g, c + 14, c); return pick(noise < .012, c - 14, c)
+def f_hos():
+    k = (np.floor(u * 2) + np.floor(v * 2)) % 2 > 0; c = pick(k, hx("b9d2c2"), hx("7fae9f")); c = pick(grid(2, .07), hx("5f8a80"), c)
+    return pick((st > 1.1) & ((xx + yy) % 2 == 0), c * .82, c)
+def f_gra():
+    c = pick((np.floor(u) + np.floor(v)) % 2 > 0, hx("dba650"), hx("d9a24a")); g = grid(1, .035); c = pick(g, hx("b27c33"), c)
+    return pick(((np.floor(v * 14) * 5 + np.floor(u * 3 + np.floor(v * 14) * .37) * 11) % 9 == 0) & ~g, hx("cc9440"), c)
+def plank(col, seam, n=4, ln=1.5):   # 마루: v 방향으로 줄, 줄마다 이음매가 어긋난다
+    r_ = np.floor(v * n); e = (u + r_ * .53) % ln; t = ((r_ * 7 + np.floor((u + r_ * .53) / ln) * 5) % 5 - 2) * 5
+    c = hx(col) + t[..., None]; c = pick(((v * n) % 1 < .13) | (e < .04), hx(seam), c); return pick(((v * n) % 1 > .88), c + 12, c)
+def f_det():
+    a_, b_ = np.floor(u * 4).astype(int), np.floor(v * 4).astype(int); k = (a_ // 2 + b_ // 2) % 2 == 0; c = pick(k, hx("8c5a34"), hx("7a4a2b")); ln = np.where(k, (u * 4) % 1, (v * 4) % 1); return pick(ln < .14, hx("5a3420"), c)
+def f_sch(): return plank("d2a468", "a87a44")
+def f_ban():
+    k = (np.floor(u) + np.floor(v)) % 2 > 0; c = pick(k, hx("d9dce6"), hx("bcc2d2")); c = pick(np.abs(np.sin(u * 5 + v * 3 + st * 1.2)) < .06, c - 22, c); c = pick(grid(1, .06), hx("c9a344"), c); return c
+def f_shi(): return plank("9c6a3c", "5e3a20", 5, 1.2)
 def brick(t, z, i):
     if z < 7: return hx("2a2646") * (1.35 if z == 6 else 1)
-    r = z // 7; j = (i + (r % 2) * 7) % 14; q = hx("6f68a8")
+    r_ = z // 7; j = (i + (r_ % 2) * 7) % 14
     if z % 7 == 0 or j == 0: return hx("514b86")
-    n = (int((i + (r % 2) * 7) // 14 + t // 99) * 31 + r * 17) % 7; q = q + (n - 3) * 3.2
-    return q + (13 if z % 7 == 6 else 0)
+    n = (int((i + (r_ % 2) * 7) // 14) * 31 + r_ * 17) % 7; return hx("6f68a8") + (n - 3) * 3.2 + (13 if z % 7 == 6 else 0)
 def hosp(t, z, i):
     if z < 4: return hx("4f7a72")
-    if z < 30:
-        if z == 29: return hx("d8efe0")
-        if z % 9 == 4 or i % 9 == 0: return hx("5f9488")
-        return hx("86bfae") + (12 if z % 9 == 3 else 0) - (14 if (i // 9 * 7 + z // 9 * 5) % 11 == 0 else 0)
+    if z < 30: return hx("d8efe0") if z == 29 else hx("5f9488") if z % 9 == 4 or i % 9 == 0 else hx("86bfae") + (12 if z % 9 == 3 else 0) - (14 if (i // 9 * 7 + z // 9 * 5) % 11 == 0 else 0)
     if z == 30: return hx("4f7a72")
-    q = hx("d9d6bd"); s = np.sin(i * .35) + np.sin(i * .13 + 2) + np.sin(i * .9)
-    if z > 60 + s * 3.4 - 3: q = q - 34
-    elif z > 56 + s * 3.4 - 3 and (i + z) % 2 == 0: q = q - 24
-    return q
-def gran(t, z, i):
+    s_ = np.sin(i * .35) + np.sin(i * .13 + 2) + np.sin(i * .9); return hx("d9d6bd") - (34 if z > 57 + s_ * 3.4 else 24 if z > 53 + s_ * 3.4 and (i + z) % 2 == 0 else 0)
+def granny(t, z, i):
     if z < 5: return hx("7a4526") * (1.25 if z == 4 else 1)
     if z > 60: return hx("8a5230") * (1.2 if z == 61 else 1)
-    q = hx("f0dcae"); x, y = i % 12, (z + (i // 12 % 2) * 6) % 12
+    x, y = i % 12, (z + (i // 12 % 2) * 6) % 12
     if (x, y) in ((5, 6), (7, 6), (6, 5), (6, 7)): return hx("dd8a86")
     if (x, y) == (6, 6): return hx("f7f0d8")
     if (x, y) in ((8, 4), (4, 4), (6, 3)): return hx("9db07c")
-    return q - (7 if i % 12 == 0 else 0)
-CAPC = hx("8d84bd")
-wall("x", 0, 4, 8, brick, side=1.0); wall("y", 0, 3, 5, brick, side=.84)
-CAPC = hx("cfe3d3"); wall("x", 0, 0, 4, hosp); wall("y", 0, 0, 3, hosp, side=.84)
-CAPC = hx("a8683c"); wall("y", 0, 5, 8, gran, side=.86); wall("x", 5, 0, 3, gran)
-back = bg.copy()
-
-# ---- 불빛: 네 단계로 끊고 점을 섞어 번지게 한다
-lamps = [(6.6, 3.9, 3.4, 1.0), (1.6, 6.5, 2.5, 1.1), (2, 1.4, 2.6, .8), (4.6, 6.0, 2.6, .85), (.7, 4, 1.6, .7)]
-L = np.zeros((H, W))
-for lu, lv, r, p in lamps:
-    X, Y = OX + (lu - lv) * 32, OY + (lu + lv) * 16 - 14; L = np.maximum(L, p * np.clip(1.25 - np.sqrt(((xx - X) / 45) ** 2 + ((yy - Y) / 34) ** 2) / r, 0, 1))
-q = np.floor(np.clip(L, 0, 1) * 5 + B4[yy % 4, xx % 4]) / 5
-mul = hx("aaa4dc") / 255 * (1 - q[..., None]) + np.array([1.22, 1.08, .86]) * q[..., None]
-bg[..., :3] = np.clip(bg[..., :3] * mul, 0, 255)
-
-# 앞쪽 바닥 두께
-for i in range(N * 32):
+    return hx("f0dcae") - (7 if i % 12 == 0 else 0)
+def detw(t, z, i):   # 짙은 초록 벽지와 나무 판벽
+    if z < 26: return hx("8a5a34") if z in (25, 24) else hx("4a2a1a") if z < 4 or i % 16 == 0 else hx("7a4c2c") if (i % 16 in (3, 12) and 7 < z < 21) or (z in (7, 21) and 3 <= i % 16 <= 12) else hx("67402a")
+    if z == 26: return hx("3c2216")
+    k = (i % 8, (z + (i // 8 % 2) * 6) % 12); return hx("5f8a68") if k in ((3, 5), (4, 5), (3, 6), (4, 6), (2, 4), (5, 4), (3, 8), (4, 8)) else hx("3f6650") if i % 8 else hx("385c48")
+def schw(t, z, i):
+    if z < 4: return hx("6b5236")
+    if z < 26: return hx("8fc0a0") - (8 if i % 24 == 0 else 0)
+    if z < 28: return hx("5f9478")
+    return hx("f3ecd2") - (6 if (i * 7 + z * 13) % 47 == 0 else 0)
+def bankw(t, z, i):   # 볼트 박은 쇠판
+    x, y = i % 24, z % 22
+    if z < 4: return hx("4a5068")
+    if x == 0 or y == 0: return hx("626a86")
+    if x == 1 or y == 21: return hx("c4cadc")
+    if (x in (3, 21)) and (y in (3, 18)): return hx("6c7490")
+    return hx("9aa2ba") + (8 if (x + y) % 24 < 5 else 0)
+def shipw(t, z, i):
+    if z > 58: return hx("6b4022") * (1.2 if z == 59 else 1)
+    if i % 40 < 5: return hx("6b4022") * (1.25 if i % 40 == 1 else 1)
+    if z % 10 == 0: return hx("55301a")
+    return hx("a06c3e") + ((z // 10 * 3 + i // 40) % 3 - 1) * 9 + (10 if z % 10 == 9 else 0) - (14 if (i * 5 + z * 11) % 61 == 0 else 0)
+# 테마: (바닥, 벽, 벽 윗면 색, 낮은 벽 색, 왼쪽 뒷벽 물건, 오른쪽 뒷벽 물건)  물건은 (그림, 벽을 따라 자리, 높이)
+ROOM = dict(det=(f_det, detw, "8a5a34", "7a4c2c", [("blinds", .4, 30)], [("evidence", 1.6, 30)]), sch=(f_sch, schw, "e8dcb4", "8fc0a0", [("sclock", .5, 40)], [("blackboard", .8, 26)]),
+            gra=(f_gra, granny, "a8683c", "a8683c", [("clock", .6, 24)], [("photos", 1.1, 40)]), ban=(f_ban, bankw, "d4d8e6", "8a92ac", [("cctv", .5, 32)], [("vaultdial", 1.7, 26)]),
+            hos=(f_hos, hosp, "cfe3d3", "8fb8a8", [("window", .4, 28)], [("xray", 1.8, 29)]), shi=(f_shi, shipw, "b98450", "8a5a34", [("porthole", .5, 28)], [("flag", 1.5, 28)]))
+bg = np.zeros((H, W, 4))
+def put(mask, col): bg[mask, :3] = col[mask]; bg[mask, 3] = 255
+def wall(axis, at_, s0, s1, tex, cap, side=1.0):  # x: v=at_ 벽(오른쪽 뒷벽), y: u=at_ 벽(왼쪽 뒷벽)
+    for i in range(int((s1 - s0) * 32)):
+        t = s0 + (i + .5) / 32; X = int(OX + (t - at_) * 32 if axis == "x" else OX + (at_ - t) * 32); Y = int(OY + (t + at_) * 16)
+        for z in range(WH): bg[Y - z, X, :3] = np.clip(tex(t, z, i) * side, 0, 255); bg[Y - z, X, 3] = 255
+        for j in range(4): bg[Y - WH - j, X, :3] = (hx(cap) * (1.12 if j == 3 else .92 if j else .7)).clip(0, 255); bg[Y - WH - j, X, 3] = 255
+def light(lamps, amb):  # 네댓 단계로 끊고 점을 섞어 번지게 한다
+    L = np.zeros((H, W))
+    for lu, lv, r_, p in lamps: X, Y = OX + (lu - lv) * 32, OY + (lu + lv) * 16 - 14; L = np.maximum(L, p * np.clip(1.25 - np.sqrt(((xx - X) / 45) ** 2 + ((yy - Y) / 34) ** 2) / r_, 0, 1))
+    q = np.floor(np.clip(L, 0, 1) * 5 + B4[yy % 4, xx % 4]) / 5; bg[..., :3] = np.clip(bg[..., :3] * (hx(amb) / 255 * (1 - q[..., None]) + np.array([1.16, 1.08, .92]) * q[..., None]), 0, 255)
+def limit(n=NBG):
+    on = bg[..., 3] > 0; fl_ = bg[..., :3][on]; bp = group(fl_[rng.integers(0, len(fl_), 16000)], n); bg[on, :3] = bp[near(fl_, bp)]; return bp
+def hang(items, axis, at_, s0):
+    for k, t, z in items:
+        o = np.asarray(Image.open(O + k + ("_r" if axis == "x" else "_l") + ".png")).astype(float); h_, w_ = o.shape[:2]; t = t + s0
+        X = round(OX + (t - at_) * 32 if axis == "x" else OX + (at_ - t) * 32 - w_); Y = round(OY + (t + at_) * 16 - z - h_ + w_ / 2); m_ = o[..., 3] > 0; bg[Y:Y + h_, X:X + w_][m_] = o[m_]
+def shade(m): bg[m, :3] *= .74
+HEX = lambda P_: ["%02x%02x%02x" % tuple(int(x) for x in c) for c in sorted(P_.tolist(), key=sum)]; used_bg = {}
+# 가게
+fl = (u >= 0) & (u < N) & (v >= 0) & (v < N); put(fl, f_lobby()); wall("x", 0, 0, 8, brick, "8d84bd"); wall("y", 0, 0, 8, brick, "8d84bd", .84); shade(fl & ((v < .2) | (u < .2)))
+for x0, y0, x1, y1 in ((.1, 3.12, .9, 3.6), (4.12, 6.1, 4.6, 6.9), (6.1, 4.12, 6.9, 4.6)): pass
+light([(4.2, 3.9, 3.6, 1.0), (6.2, 6.3, 3.0, .95), (.8, 4, 1.8, .8), (4, .8, 1.8, .8)], "aaa4dc")
+for i in range(N * 32):   # 앞쪽 바닥 두께
     for sx, X in ((1, OX - N * 32 + i), (.72, OX + N * 32 - 1 - i)):
         Y = OY + N * 16 + i // 2
-        for z in range(22):
-            r = z // 7; m = z % 7 == 0 or (i + r % 2 * 8) % 16 == 0; bg[Y + z, X, :3] = (hx("7a73ad") if z < 2 else hx("2c2850") if m else hx("3d3868")) * sx; bg[Y + z, X, 3] = 255
-HEX = lambda P: ["%02x%02x%02x" % tuple(int(v) for v in c) for c in P]; used_bg = {}
-for i, nm in enumerate(("가게", "폐병원", "할머니 댁")):
-    on = (bg[..., 3] > 0) & (reg == i); flat = bg[..., :3][on]; bp = group(flat[rng.integers(0, len(flat), 20000)], NBG); bg[on, :3] = bp[near(flat, bp)]; used_bg[nm] = HEX(sorted(bp.tolist(), key=sum))
+        for z in range(22): r_ = z // 7; bg[Y + z, X, :3] = (hx("7a73ad") if z < 2 else hx("2c2850") if z % 7 == 0 or (i + r_ % 2 * 8) % 16 == 0 else hx("3d3868")) * sx; bg[Y + z, X, 3] = 255
+used_bg["가게"] = HEX(limit()); hang([("board", 3.4, 32)], "x", 0, 0); hang([("pipes", 3.3, 26)], "y", 0, 0); hang([("sign", 4.45, 30)], "y", 0, 0)
 Image.fromarray(bg.astype(np.uint8), "RGBA").save(O + "bg.png")
-open("data/art/palette.json", "w", encoding="utf-8").write(json.dumps(dict(sprite=RAMP, back=used_bg), ensure_ascii=False))
-
-# ---- 앞쪽 낮은 벽: 사람 앞에 와야 하므로 한 칸씩 따로 둔다
+# 방: 자리와 크기마다 한 장. 안쪽 벽을 다시 덧그릴 수 있게 벽까지 한 그림에 둔다
+place = {}
+def crop(nm):
+    r_, c_ = np.where((bg[..., 3] > 0).any(1))[0], np.where((bg[..., 3] > 0).any(0))[0]; y, x = r_[0], c_[0]; o = bg[y:r_[-1] + 1, x:c_[-1] + 1]
+    Image.fromarray(o.astype(np.uint8), "RGBA").save(O + nm + ".png"); meta[nm] = o.shape[1::-1]; place[nm] = [int(x), int(y)]
+LOT = {0: [(0, 0, 3, 3)], 1: [(0, 5, 3, 3), (0, 5, 4, 3)], 2: [(5, 0, 3, 3), (5, 0, 3, 4)]}
+for lot, boxes_ in LOT.items():
+    for x0, y0, w_, h_ in boxes_:
+        inn = (u >= x0) & (u < x0 + w_) & (v >= y0) & (v < y0 + h_); sz = max(w_, h_)
+        for th, (ff, tex, cap, lowc, lw, rw) in ROOM.items():
+            bg = np.zeros((H, W, 4)); put(inn, ff()); shade(inn & ((v < y0 + .16) | (u < x0 + .16))); wall("x", y0, x0, x0 + w_, tex, cap); wall("y", x0, y0, y0 + h_, tex, cap, .84)
+            light([(x0 + w_ * .55, y0 + h_ * .55, 2.9, 1.1)], "c6bede"); p_ = limit(); used_bg.setdefault(th, HEX(p_)); hang(lw, "y", x0, y0 + (h_ - 3) * .6); hang(rw, "x", y0, x0 + (w_ - 3) * .6); crop(f"room_{th}_{lot}_{sz}")
+        if sz == 3:   # 빈 자리: 맨바닥에 노란 줄
+            bg = np.zeros((H, W, 4)); a_, b_ = u - x0, v - y0; c = np.broadcast_to(hx("6e6a86"), (H, W, 3)); c = pick(st > .8, hx("65617d"), c); c = pick(noise < .02, hx("595572"), c)
+            m_ = (np.minimum(np.minimum(a_, 3 - a_), np.minimum(b_, 3 - b_)) < .11) & (np.minimum(np.minimum(a_, 3 - a_), np.minimum(b_, 3 - b_)) > .05); c = pick(m_, pick(((a_ + b_) * 4).astype(int) % 2 == 0, hx("e6b422"), hx("2c2742")), c); put(inn, c); crop(f"empty_{lot}")
+# 앞쪽 낮은 벽: 사람 앞에 와야 하므로 한 칸씩 따로 둔다
 def low(name, axis, col, h=13):
     c0 = hx(col); o = np.zeros((h + 16 + 6, 32, 4))
     for i in range(32):
         k = i // 2 if axis == "x" else (31 - i) // 2; f = 1 if axis == "x" else .8
         for z in range(h): o[k + 5 + z, i] = [*np.clip(c0 * f * (.7 if z > h - 3 else 1.08 if i % 16 == 1 else .86 if i % 16 == 0 else 1), 0, 255), 255]
-        for z in range(5): o[k + z, i] = [*np.clip(c0 * (1.38 if z in (0, 1, 2, 3) else 1.1), 0, 255), 255]
+        for z in range(5): o[k + z, i] = [*np.clip(c0 * (1.38 if z < 4 else 1.1), 0, 255), 255]
         o[k, i, :3] = c0 * .45; o[k + h + 4, i, :3] = c0 * .4
     q = o[..., 3] > 0; o[q, :3] = pal[near(o[..., :3][q], pal)]; Image.fromarray(o.astype(np.uint8), "RGBA").save(O + name + ".png"); meta[name] = o.shape[1::-1]
-low("lowAx", "x", "8fb8a8"); low("lowAy", "y", "8fb8a8"); low("lowBx", "x", "a8683c"); low("lowBy", "y", "a8683c")
+for th, q in ROOM.items(): low(f"low_{th}_x", "x", q[3]); low(f"low_{th}_y", "y", q[3])
+open("data/art/palette.json", "w", encoding="utf-8").write(json.dumps(dict(sprite=RAMP, back=used_bg), ensure_ascii=False))
+
 # ---- 그림 한 장에 모으고 자리를 json 으로 남긴다
 ks = sorted(meta, key=lambda k: -meta[k][1]); x = y = hh = 0; pos = {}
 for k in ks:
     w, h = meta[k]
-    if x + w > 512: x, y, hh = 0, y + hh + 1, 0
+    if x + w > 1024: x, y, hh = 0, y + hh + 1, 0
     pos[k] = [int(v) for v in (x, y, w, h)]; x += w + 1; hh = max(hh, h)
-A_ = Image.new("RGBA", (512, y + hh))
+A_ = Image.new("RGBA", (1024, y + hh))
 for k, (x, y, w, h) in pos.items(): A_.paste(Image.open(O + k + ".png"), (x, y))
 A_.save(OUT + "atlas.png", optimize=True); Image.open(O + "bg.png").save(OUT + "bg.png", optimize=True)
-json.dump(dict(frames=pos, bg=[W, H], ox=OX, oy=OY), open(OUT + "atlas.json", "w"))
+json.dump(dict(frames=pos, rooms=place, bg=[W, H], ox=OX, oy=OY), open(OUT + "atlas.json", "w"))
 def stat(d):  # 색 수와 홀로 떠 있는 점의 수 (바닥 제외)
     cs, lone = set(), 0
-    for k in pos:
+    for k in [k for k in pos if not k.startswith(('room', 'empty', 'low'))]:
         a = np.asarray(Image.open(d + k + ".png")).astype(int); c = np.where(a[..., 3] > 0, a[..., 0] * 65536 + a[..., 1] * 256 + a[..., 2], -1); cs |= set(np.unique(c[c >= 0]))
         lone += int(((c >= 0) & (np.sum([at(c, *q, -2) == c for q in N8], 0) == 0)).sum())
     b = np.asarray(Image.open(d + "bg.png")); return len(cs), lone, len(np.unique(b[b[..., 3] > 0][:, :3], axis=0))

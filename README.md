@@ -2,52 +2,64 @@
 
 - JIRA 주소: 없음 (취미)
 - 목적: 카이로소프트 풍 방탈출 카페 타이쿤 폰 웹 게임. 테마와 장치 3 ~ 6개로 방을 만들고 손님이 푸는 모습을 보며 고친다.
-- 현재 상태: 2026-12-30 기획서 확인받음. 0단계 그림 견본(고밀도 도트, 움직임) 만듦, 사용자 확인 대기. 게임 규칙 코드는 아직 없음. 다음은 1단계(1년 분량).
+- 현재 상태: 2026-12-30 1단계(지하 1층, 1년 분량) 만듦. 웹 배포 전. 사용자 평가 대기. 실제 폰은 확인 전. 소리, 1층·2층, 단골, 대회, 경쟁 가게는 아직 없음.
+- 바로 해 보기: results/play.html 더블클릭 (파일 하나, 인터넷 필요 없음)
 
 ## 데이터
 
-테마·장치·손님 표는 기획서 안에 있다.
+테마 6, 장치 13, 손님 4, 직원 5, 시설 8, 목표 11의 숫자는 src/core/data.ts. 저장은 브라우저 localStorage(escape-cafe-1).
 
 ## 모델(출처)
 
 - 그림: FLUX.2-klein-4B (Black Forest Labs, Apache 2.0) 로 이 PC 에서 생성, 코드로 도트로 줄임. 가중치는 ../gene_league_261216/models/hf 의 것을 쓴다. 벽·바닥은 코드로 그림.
-- 글꼴: 갈무리 11 (OFL)
+- 글꼴: 갈무리 11, 갈무리 14 (OFL)
 
 ## 폴더 구조
 
 ```
 escape_cafe_261230/
-├── README.md, HISTORY.md
+├── README.md, HISTORY.md, package.json, vite.config.ts, tsconfig.json
+├── .github/workflows/pages.yml      시험과 GitHub Pages 배포
 ├── docs/2026-12-30-design.md        기획서 (처음부터 끝까지)
 ├── docs/2026-12-30-pixel-guide.md   도트 규칙 (크기, 빛, 테두리, 색)
-├── results/sample.html              그림 견본, 파일 하나 (더블클릭으로 열림)
-├── results/2026-12-30-sample.png    견본 화면
-├── results/2026-12-30-dots-before-after.png   도트 정리 전(위)과 뒤(아래)
-├── src/sample/                      견본 화면 원본 (index.html, art/ 도트 그림, fonts/)
-├── src/tools/art/                   jobs.py 그림 목록, flux.py 생성, sheet.py 모아 보기, build.py 도트로 줄이기·벽·바닥, compare.py 전후 비교
-├── src/tools/pack.py, shot.sh       파일 하나로 묶기, 화면 찍기
-├── data/art/                        그림 후보 (git 에 넣지 않음)
-├── src/tools/balance_sketch.py      기획서 표를 읽어 만족도와 10년 돈 흐름을 어림하는 계산
+├── src/index.html
+├── src/core/                        계산. data.ts 숫자 표, game.ts 규칙, bot.ts 대신 해 보는 사람, game.test.ts 시험
+├── src/ui/                          화면. scene.ts 가게 그림과 사람 움직임, main.ts 창·단추·저장, style.css
+├── src/public/                      art/ 도트 그림(atlas.png, atlas.json, bg.png), fonts/, icon.png
+├── src/tools/sim.ts                 1년 균형 표
+├── src/tools/play.mjs               창 없는 Chrome 으로 화면 찍기, 단추만 눌러 1년 해 보기
+├── src/tools/single.mjs             빌드 결과를 파일 하나로 묶기
+├── src/tools/balance_sketch.py      기획서 표로 10년 돈 흐름을 어림하는 계산
+├── src/tools/art/                   jobs.py·jobs1.py 그림 목록, flux.py 생성, sheet.py 모아 보기, build.py 도트로 줄이기·벽·바닥, compare.py 전후 비교
+├── results/play.html                게임, 파일 하나
+├── results/                         견본 화면 (sample.html, 그림 2장)
+├── archive/                         견본 화면 원본과 묶는 도구
+├── data/art/, logs/                 그림 후보, 찍은 화면 (git 에 넣지 않음)
 └── conversations/                   대화 기록 (git 에 넣지 않음)
 ```
 
 ## 실행
 
 ```
-PYTHONUTF8=1 C:/Users/USER/anaconda3/python.exe src/tools/balance_sketch.py docs/2026-12-30-design.md 15
+npm run dev                                   개발 화면
+npm test ; npm run typecheck ; npm run build
+node src/tools/single.mjs                     빌드한 뒤 results/play.html 만들기
+node src/tools/sim.ts                         1년 균형 표
+npx vite preview --port 4199                  아래 두 줄은 이것을 띄운 뒤
+node src/tools/play.mjs year 390x844@2        단추만 눌러 1년
+node src/tools/play.mjs shot 이름 "?demo=36" 390x844@2 "2500"
 ```
+
+주소 뒤에 ?demo=36 을 붙이면 36주 지난 구경용 가게가 열린다(저장 안 됨).
 
 그림 다시 만들기 (Git Bash, 프로젝트 루트, conda env pixelgen 과 triposr)
 
 ```
 export HF_HOME=$(cygpath -m ../gene_league_261216/models/hf) HF_HUB_OFFLINE=1 PYTHONUTF8=1
-{pixelgen}/python.exe src/tools/art/jobs.py front     (앞모습·가구, 그다음 back 은 뒷모습)
-{pixelgen}/python.exe src/tools/art/flux.py data/art/front.json
+{pixelgen}/python.exe src/tools/art/jobs1.py front     (앞모습·가구, 그다음 back 은 뒷모습)
+{pixelgen}/python.exe src/tools/art/flux.py data/art/front1.json
 {triposr}/python.exe src/tools/art/build.py
-{triposr}/python.exe src/tools/pack.py                 results/sample.html
 ```
-
-균형 계산의 마지막 숫자는 화면의 한 팀이 대표하는 팀 수.
 
 ## 경로
 
