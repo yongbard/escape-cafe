@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>한 시간만 갇혀 주세요 — 그림 견본</title>
+<style>
+@font-face{font-family:Gal;src:url(fonts/Galmuri11.woff2)}@font-face{font-family:Gal;font-weight:700;src:url(fonts/Galmuri11-Bold.woff2)}
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:#15132a;overflow:hidden;font:12px/1.4 Gal,monospace;color:#fff;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;image-rendering:pixelated;touch-action:none;cursor:grab}
+header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:center;gap:6px;padding:max(8px,env(safe-area-inset-top)) 8px 8px;pointer-events:none}
+header b{background:#fff3d1;color:#3a2440;border:2px solid #3a2440;box-shadow:inset 0 -3px #e8c98a,0 2px #0006;padding:5px 9px 7px;white-space:nowrap}
+nav{position:fixed;right:10px;bottom:calc(20px + env(safe-area-inset-bottom));display:grid;gap:6px}button{width:44px;height:44px;font:700 12px Gal;background:#fff3d1;color:#3a2440;border:2px solid #3a2440;box-shadow:inset 0 -3px #e8c98a}
+button:focus-visible{outline:2px solid #ffd84a}
+</style></head><body><canvas id="c" aria-label="지하 방탈출 카페 도트 그림"></canvas>
+<header><b>1년 3월 2주</b><b>820만원</b><b>인기 34</b></header><nav><button id="in" aria-label="크게">+</button><button id="out" aria-label="작게">-</button></nav>
+<script type="module">
+const {size,ox,oy}=await (await fetch('art/meta.json')).json()
+const img={};await Promise.all(Object.keys(size).map(k=>new Promise((ok,no)=>{const i=img[k]=new Image;i.onload=ok;i.onerror=no;i.src=`art/${k}.png`})))
+await document.fonts.load('12px Gal','가');await document.fonts.load('700 12px Gal','가')
+const shot=new URLSearchParams(location.search).has('t'),fixed=+new URLSearchParams(location.search).get('t')
+const cv=document.getElementById('c'),g=cv.getContext('2d'),iso=(u,v)=>[ox+(u-v)*32,oy+(u+v)*16]
+// 가구: [그림, u, v(발 가운데), 뒤집기, 앞뒤 보정, 바닥에서 띄우기]
+const S=[['bed',.95,1.0,0],['iv',.35,1.95,0],['cabinet',1.95,.5,1],['skeleton',3.6,.45,1],['drawer',.5,2.55,1],['wheelchair',3.4,2.45,0],
+['chest',.6,5.65,0],['tv',2.5,5.5,0],['sewing',.55,7.35,1],['table',1.75,6.65,0],['cushion',1.05,6.6,0,-.9],['cushion',2.4,6.75,0,-.9],['jars',1.55,5.4,0],
+['stairs',7.3,.95,1],['vending',4.75,.45,0],['lockers',5.7,.45,1],['desk',5.7,3.1,0],['shelf',7.45,2.85,0],['lamp',7.6,4.6,0],['lamp',3.5,4.85,0],
+['sofa',4.9,7.2,1],['chair',6.2,7.45,1],['chair',7.45,6.1,1],['plant',7.5,7.5,0],['plant',3.5,7.55,0],['boxes',.5,3.5,0],['mop',1.45,3.55,0]]
+// 벽 물건: [그림, 벽, 자리(칸), 바닥에서 높이]
+const Wl=[['eyechart','r',1.15,34],['mirror','r',2.4,24],['window','l',.3,28],['xray','l',1.75,28],['pipes','l',3.3,24],['board','r',5.05,29],['sign','r',6.35,30],
+['photos','R',.55,41],['fan','R',2.0,38],['clock','l',5.95,24],['calendar','l',7.0,34]]
+const low=[];for(let i=0;i<4;i++)low.push(['lowAx',i,3]);for(let i=0;i<3;i++)if(i!=1)low.push(['lowAy',4,i]);for(let i=0;i<3;i++)low.push(['lowBx',i,8]);for(let i=5;i<8;i++)if(i!=6)low.push(['lowBy',3,i])
+// 사람: 서 있는 사람은 p, 걷는 사람은 길(path)
+const M=[{k:'boy',p:[2.75,1.35],b:1,say:'거울 글씨… 뭐지?'},{k:'girl',p:[1.75,1.75],b:1,f:1},{k:'tall',path:[[1.3,2.6],[2.6,2.6]]},
+{k:'dad',p:[2.45,7.45]},{k:'mom',p:[1.25,7.45],b:1},{k:'kid',p:[1.75,5.95],f:1,jump:1,say:'열쇠 찾았다!'},
+{k:'clerk',p:[5.2,2.35]},{k:'man',p:[6.25,4.35],b:1},{k:'woman',p:[5.5,4.35],b:1,f:1,say:'무서운 방으로요!'},
+{k:'gran',path:[[5.9,5.6],[5.9,7.6],[5.9,5.6],[4.3,5.6]]},{k:'mech',path:[[2.4,4.0],[4.4,4.0],[4.4,4.9],[4.4,4.0]]},{k:'ghost',path:[[4.75,1.3],[4.75,2.9]]}]
+function where(m,t){if(m.p)return{u:m.p[0],v:m.p[1],b:m.b,f:m.f}
+ const L=m.path.map((a,i)=>{const b=m.path[(i+1)%m.path.length];return Math.hypot(b[0]-a[0],b[1]-a[1])}),sp=.55,wait=1.4
+ let T=(t+M.indexOf(m)*2.1)%(L.reduce((a,b)=>a+b)/sp+wait*L.length)
+ for(let i=0;;i++){const a=m.path[i],b=m.path[(i+1)%L.length],du=b[0]-a[0],dv=b[1]-a[1],d=L[i]/sp,back=du+dv<-.01,f=du-dv>0
+  if(T<d){const k=T/d;return{u:a[0]+du*k,v:a[1]+dv*k,b:back,f:back?!f:f,walk:1}}T-=d;if(T<wait)return{u:b[0],v:b[1],b:0,f};T-=wait}}
+const off=document.createElement('canvas'),og=off.getContext('2d',{willReadFrequently:true}),cache={}
+function text(s){if(cache[s])return cache[s];og.font='12px Gal';const w=Math.ceil(og.measureText(s).width)+12,h=21;off.width=w;off.height=h+5
+ og.font='12px Gal';og.textBaseline='top';og.fillText(s,6,5);const a=og.getImageData(0,0,w,h+5),d=a.data
+ for(let y=0;y<h+5;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,ink=d[i+3]>110,e=y==0||y==h-1||x==0||x==w-1,cor=(x<1||x>w-2)&&(y<1||y>h-2)
+  const tail=y>=h&&Math.abs(x-w/2+.5)<h+5-y;let c=null
+  if(y<h&&!cor)c=ink||e?[58,36,64]:[255,252,240];if(tail)c=Math.abs(x-w/2+.5)>=h+4-y?[58,36,64]:[255,252,240]
+  if(y==h-1&&Math.abs(x-w/2+.5)<4)c=[255,252,240]
+  d.set(c?[...c,255]:[0,0,0,0],i)}
+ const o=document.createElement('canvas');o.width=w;o.height=h+5;o.getContext('2d').putImageData(a,0,0);return cache[s]=o}
+const sh={};function shadow(w){if(sh[w])return sh[w];const o=document.createElement('canvas'),h=w>>1;o.width=w;o.height=h;const x=o.getContext('2d');x.fillStyle='#14112c88'
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(((i+.5)/w*2-1)**2+((j+.5)/h*2-1)**2<1)x.fillRect(i,j,1,1);return sh[w]=o}
+const flip=(im,x,y,f,sx,sy,sw,shh,dw=sw)=>{if(f){g.save();g.translate(x*2+dw,0);g.scale(-1,1)}g.drawImage(im,sx,sy,sw,shh,x,y,sw,shh);if(f)g.restore()}
+function man(m,t){const p=where(m,t),k=m.k+(p.b?'b':''),[w,h]=size[k],[X,Y]=iso(p.u,p.v);let x=Math.round(X-w/2),y=Math.round(Y-h+3),ph=Math.floor(t*6)%4,legs=8
+ g.drawImage(shadow(22),Math.round(X-11),Math.round(Y-5))
+ if(m.jump){y-=Math.round(Math.abs(Math.sin(t*5))*7*(t%4<1.9))}
+ if(p.walk){const bob=ph%2;flip(img[k],x,y-bob,p.f,0,0,w,h-legs);const hw=w>>1
+  const l=ph==0?2:0,r=ph==2?2:0,s=p.f?[r,l]:[l,r]
+  g.save();if(p.f){g.translate(x*2+w,0);g.scale(-1,1)}g.drawImage(img[k],0,h-legs,hw,legs,x,y+h-legs-bob-(p.f?s[1]:l),hw,legs);g.drawImage(img[k],hw,h-legs,w-hw,legs,x+hw,y+h-legs-bob-(p.f?s[0]:r),w-hw,legs);g.restore()}
+ else{const br=Math.floor(t*1.6+m.k.length*.7)%2,cut=Math.round(h*.72);flip(img[k],x,y+cut,p.f,0,cut,w,h-cut);flip(img[k],x,y+br,p.f,0,0,w,cut)}
+ return{X,Y:y}}
+let cam={x:0,y:0},W,H,dot,step=0
+function fit(){const d=devicePixelRatio||1,cw=innerWidth*d,ch=innerHeight*d;dot=Math.max(1,Math.round(Math.min(cw/392,ch/470))+step)
+ W=Math.ceil(cw/dot);H=Math.ceil(ch/dot);cv.width=W;cv.height=H;cv.style.width=W*dot/d+'px';cv.style.height=H*dot/d+'px';clamp()}
+function clamp(){const[bw,bh]=size.bg,mx=Math.max(0,(bw-W)/2+16),my=Math.max(0,(bh-H)/2+70);cam.x=Math.max(-mx,Math.min(mx,cam.x));cam.y=Math.max(-my,Math.min(my,cam.y))}
+function draw(t){g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.fillStyle='#15132a';g.fillRect(0,0,W,H)
+ const dx=Math.round((W-size.bg[0])/2-cam.x),dy=Math.round((H-size.bg[1])/2-cam.y)
+ // 땅속: 드문드문 박힌 돌과 벽돌 자국
+ g.fillStyle='#1d1a38';for(let y=-30;y<H+30;y+=12)for(let x=-40;x<W+40;x+=24){const n=Math.abs(Math.sin((x-0)*12.9+y*78.2))*10;if(n<5.5){const X=x+((y/12&1)*12)+((dx%24)+24)%24,Y=y+((dy%24)+24)%24;g.fillRect(X,Y,22,10);}}
+ g.translate(dx,dy);g.drawImage(img.bg,0,0)
+ const wallAt=([k,s,a,z])=>{const[w,h]=size[k],[X,Y]=s=='R'?iso(a,5):s=='r'?iso(a,0):iso(0,a);g.drawImage(img[k],Math.round(s=='l'?X-w:X),Math.round(Y-z-h+(w>>1)))}
+ Wl.filter(w=>w[1]!='R').forEach(wallAt)
+ const D=Wl.filter(w=>w[1]=='R').map(w=>[w[2]+5.6,()=>wallAt(w)])
+ // 안쪽 벽은 뒤에 있는 물건을 가려야 해서 한 칸씩 잘라 다시 그린다
+ for(let i=0;i<3;i++)D.push([i+5.5,()=>{const[X,Y]=iso(i,5);for(let x=0;x<32;x++)g.drawImage(img.bg,X+x,Y+(x>>1)-69,1,70,X+x,Y+(x>>1)-69,1,70)}])
+ for(const[k,u,v,f,o=0]of S)D.push([u+v+o,()=>{const[w,h]=size[k],[X,Y]=iso(u,v),lift=({bed:17,sofa:15,desk:14,shelf:14,stairs:15,chest:13,cabinet:10,vending:9,lockers:11,tv:7,sewing:12,table:8,cushion:13,wheelchair:8,drawer:9,boxes:9,water:7,chair:8,jars:6,mop:7}[k]??4)
+   if(!['cushion','stairs'].includes(k))g.drawImage(shadow(Math.round(w*.9)),Math.round(X-w*.45),Math.round(Y-w*.18));flip(img[k],Math.round(X-w/2),Math.round(Y+lift-h),f,0,0,w,h)}])
+ for(const[k,u,v]of low){const x=k.endsWith('x');D.push([x?u+v+.5:u+v+.5,()=>{const[X,Y]=iso(u,v),h=size[k][1];g.drawImage(img[k],x?X:X-32,Y+16-h+1)}])}
+ D.push([5.5,()=>{const[X,Y]=iso(4,1);g.drawImage(img.door,X-32,Y+16-size.door[1]+1)}],[9.5,()=>{const[X,Y]=iso(3,6);g.drawImage(img.door2,X-32,Y+16-size.door2[1]+1)}])
+ const top=[];for(const m of M){const p=where(m,t);D.push([p.u+p.v+.05,()=>top.push([m,man(m,t)])])}
+ D.sort((a,b)=>a[0]-b[0]).forEach(d=>d[1]())
+ // 불빛 번짐: 점으로 끊어 그린다
+ for(const[u,v,z]of[[6.75,3.45,62],[3.7,4.85,62]]){const[X,Y]=iso(u,v),fl=Math.floor(t*3)%7==0?1:0;for(let j=-26;j<27;j++)for(let i=-26;i<27;i++){const r=Math.hypot(i,j)+fl;if(r<26&&((i&1)+(j&1)*2)/4+.12<(1-r/26)*.95){g.fillStyle='#ffd84a2e';g.fillRect(X+i,Y-z+j,1,1)}}}
+ for(const[m,p]of top)if(m.say&&(t+M.indexOf(m)*1.3)%7<4.2){const o=text(m.say);g.drawImage(o,Math.round(p.X-o.width/2),p.Y-27)}
+}
+let z=[0,0],down=0;cv.onpointerdown=e=>{down=1;z=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>down=0
+cv.onpointermove=e=>{if(!down)return;const k=devicePixelRatio/dot;cam.x-=(e.clientX-z[0])*k;cam.y-=(e.clientY-z[1])*k;z=[e.clientX,e.clientY];clamp()}
+const zoom=n=>{if(dot+n>0&&dot+n<13){step+=n;fit()}};document.getElementById('in').onclick=()=>zoom(1);document.getElementById('out').onclick=()=>zoom(-1)
+onresize=fit;fit();const loop=ms=>{draw(shot?fixed:ms/1000);requestAnimationFrame(loop)};requestAnimationFrame(loop);window.ready=1
+</script></body></html>
