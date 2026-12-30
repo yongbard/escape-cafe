@@ -1,0 +1,5 @@
+node_modules/
+dist/
+conversations/
+data/art/
+logs/
