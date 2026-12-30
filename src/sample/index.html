@@ -12,15 +12,16 @@ button:focus-visible{outline:2px solid #ffd84a}
 </style></head><body><canvas id="c" aria-label="지하 방탈출 카페 도트 그림"></canvas>
 <header><b>1년 3월 2주</b><b>820만원</b><b>인기 34</b></header><nav><button id="in" aria-label="크게">+</button><button id="out" aria-label="작게">-</button></nav>
 <script type="module">
-const {size,ox,oy}=await (await fetch('art/meta.json')).json()
-const img={};await Promise.all(Object.keys(size).map(k=>new Promise((ok,no)=>{const i=img[k]=new Image;i.onload=ok;i.onerror=no;i.src=`art/${k}.png`})))
+const {frames,bg,ox,oy}=await (await fetch('art/atlas.json')).json()
+const load=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u}),[sheet,floor]=await Promise.all([load('art/atlas.png'),load('art/bg.png')])
+const size={bg},img={bg:floor};for(const k in frames){const[x,y,w,h]=frames[k],o=img[k]=document.createElement('canvas');size[k]=[o.width=w,o.height=h];o.getContext('2d').drawImage(sheet,-x,-y)}
 await document.fonts.load('12px Gal','가');await document.fonts.load('700 12px Gal','가')
 const shot=new URLSearchParams(location.search).has('t'),fixed=+new URLSearchParams(location.search).get('t')
 const cv=document.getElementById('c'),g=cv.getContext('2d'),iso=(u,v)=>[ox+(u-v)*32,oy+(u+v)*16]
 // 가구: [그림, u, v(발 가운데), 뒤집기, 앞뒤 보정, 바닥에서 띄우기]
-const S=[['bed',.95,1.0,0],['iv',.35,1.95,0],['cabinet',1.95,.5,1],['skeleton',3.6,.45,1],['drawer',.5,2.55,1],['wheelchair',3.4,2.45,0],
+const S=[['bed',.95,1.0,0],['iv',.35,1.95,0],['cabinet',1.95,.5,0],['skeleton',3.6,.45,1],['drawer',.5,2.55,0],['wheelchair',3.4,2.45,0],
 ['chest',.6,5.65,0],['tv',2.5,5.5,0],['sewing',.55,7.35,1],['table',1.75,6.65,0],['cushion',1.05,6.6,0,-.9],['cushion',2.4,6.75,0,-.9],['jars',1.55,5.4,0],
-['stairs',7.3,.95,1],['vending',4.75,.45,0],['lockers',5.7,.45,1],['desk',5.7,3.1,0],['shelf',7.45,2.85,0],['lamp',7.6,4.6,0],['lamp',3.5,4.85,0],
+['stairs',7.3,.95,0],['vending',4.75,.45,0],['lockers',5.7,.45,1],['desk',5.7,3.1,0],['shelf',7.45,2.85,0],['lamp',7.6,4.6,0],['lamp',3.5,4.85,0],
 ['sofa',4.9,7.2,1],['chair',6.2,7.45,1],['chair',7.45,6.1,1],['plant',7.5,7.5,0],['plant',3.5,7.55,0],['boxes',.5,3.5,0],['mop',1.45,3.55,0]]
 // 벽 물건: [그림, 벽, 자리(칸), 바닥에서 높이]
 const Wl=[['eyechart','r',1.15,34],['mirror','r',2.4,24],['window','l',.3,28],['xray','l',1.75,28],['pipes','l',3.3,24],['board','r',5.05,29],['sign','r',6.35,30],

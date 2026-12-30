@@ -19,10 +19,12 @@
 escape_cafe_261230/
 ├── README.md, HISTORY.md
 ├── docs/2026-12-30-design.md        기획서 (처음부터 끝까지)
+├── docs/2026-12-30-pixel-guide.md   도트 규칙 (크기, 빛, 테두리, 색)
 ├── results/sample.html              그림 견본, 파일 하나 (더블클릭으로 열림)
 ├── results/2026-12-30-sample.png    견본 화면
+├── results/2026-12-30-dots-before-after.png   도트 정리 전(위)과 뒤(아래)
 ├── src/sample/                      견본 화면 원본 (index.html, art/ 도트 그림, fonts/)
-├── src/tools/art/                   jobs.py 그림 목록, flux.py 생성, sheet.py 모아 보기, build.py 도트로 줄이기·벽·바닥
+├── src/tools/art/                   jobs.py 그림 목록, flux.py 생성, sheet.py 모아 보기, build.py 도트로 줄이기·벽·바닥, compare.py 전후 비교
 ├── src/tools/pack.py, shot.sh       파일 하나로 묶기, 화면 찍기
 ├── data/art/                        그림 후보 (git 에 넣지 않음)
 ├── src/tools/balance_sketch.py      기획서 표를 읽어 만족도와 10년 돈 흐름을 어림하는 계산
