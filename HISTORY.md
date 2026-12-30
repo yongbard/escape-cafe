@@ -39,3 +39,8 @@
 - 균형: 생각하며 하는 사람 6판 연말 인기 427 ~ 516, 아무렇게나 하는 사람 6판 0 ~ 150 (3년). 월세는 해마다 120만원씩 오름.
 - 확인: 시험 17개 통과. 창 없는 Chrome 에서 단추만 눌러 결산까지: 360 x 640 과 1280 x 800 은 1년, 390 x 844 는 3년. 실제 폰은 확인 전.
 - 결과: results/play.html
+
+## 2026-12-30 웹 배포
+
+- 한 일: 공개 레포 yongbard/escape-cafe 를 만들어 main 을 push 하고 GitHub Pages 를 켬. 링크 모음에 추가.
+- 결과: https://yongbard.github.io/escape-cafe/
